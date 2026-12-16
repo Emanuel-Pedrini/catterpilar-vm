@@ -6,87 +6,159 @@
 #define COMP_FLAG_INDEX 1
 #define ALLOCATOR_COUNTER_INDEX 2
 
-#define OPERATOR(i) ((i) & 0xFF)
-#define OPERAND_A(i) (((i) >> 8) & 0xFF)
-#define OPERAND_B(i) (((i) >> 16) & 0xFF)
-#define OPERAND_C(i) (((i) >> 24) & 0xFF)
+#define BITS(x) (sizeof(x) * CHAR_BIT)
+#define OPERATOR(i) ((VMByte)(i))
+#define OPERAND_A(i) ((VMByte)((i) >> (BITS(VMByte) * 1)))
+#define OPERAND_B(i) ((VMByte)((i) >> (BITS(VMByte) * 2)))
+#define OPERAND_C(i) ((VMByte)((i) >> (BITS(VMByte) * 3)))
+#define OPERAND_BC(i) ((VMWord)((i) >> (BITS(VMByte) * 2)))
 
-#define PACK_I64(h, l) (int64_t)(((int64_t) h) << 32 | (int64_t)(l))
+#define ENC(op, a, b, c) (\
+(VMInstr)(VMByte) (op) |\
+((VMInstr)(VMByte) (a) << (BITS(VMByte) * 1)) |\
+((VMInstr)(VMByte) (b) << (BITS(VMByte) * 2)) |\
+((VMInstr)(VMByte) (c) << (BITS(VMByte) * 3)))
+
+#define ENC32(op, a, b) (\
+    ((VMInstr)(VMByte) (op) | (VMInstr)(VMByte)(a) << (BITS(VMByte) * 1) | (VMInstr)(VMWord)(b) << (BITS(VMByte) * 2))\
+)
 
 #define OPCODE(op) op, op##_RegConst, op##_RegReg, op##_RegRegDest, op##_RegConstDest
 #define OPCODE_NODEST(op) op, op##_RegConst, op##_RegReg
 
-typedef enum Enum__InstructionKind : uint8_t
+typedef enum Enum_InstructionKind : uint16_t
 {
+    // SIGNED INTEGER OPERATIONS
 
-    OPCODE(VMOpcode_IntegerSubtraction), 
-    OPCODE(VMOpcode_IntegerAddition),
-    OPCODE(VMOpcode_IntegerMultiplication),
-    OPCODE(VMOpcode_IntegerDivision),
+    // Signed Integer Subtraction between Register A and Register B into Register C.
+    VMOpcode_Integer_Subtraction_RegisterA_With_RegisterB_Into_RegisterC,
 
-    OPCODE_NODEST(VMOpcode_Move),
-    OPCODE_NODEST(VMOpcode_Move32),
-    OPCODE_NODEST(VMOpcode_Move64),
+    // Signed Integer Addition between Register A and Register B into Register C.
+    VMOpcode_Integer_Addition_RegisterA_With_RegisterB_Into_RegisterC,
 
-    OPCODE(VMOpcode_FloatSubtraction),
-    OPCODE(VMOpcode_FloatAddition),
-    OPCODE(VMOpcode_FloatMultiplication),
-    OPCODE(VMOpcode_FloatDivision),
-    
-    OPCODE_NODEST(VMOpcode_MoveF),
-    OPCODE_NODEST(VMOpcode_MoveF32),
-    OPCODE_NODEST(VMOpcode_MoveF64),
+    // Signed Integer Multiplication between Register A and Register B into Register C.
+    VMOpcode_Integer_Multiplication_RegisterA_With_RegisterB_Into_RegisterC,
 
-    OPCODE(VMOpcode_CompareEqual_Integer),
-    OPCODE(VMOpcode_CompareBigger_Integer),
-    OPCODE(VMOpcode_CompareLower_Integer),
-    
-    OPCODE_NODEST(VMOpcode_IfFlagIsZeroGoto),
-    OPCODE_NODEST(VMOpcode_IfFlagIsNotZeroGoto),
+    // Signed Integer Division between Register A and Register B into Register C.
+    VMOpcode_Integer_Division_RegisterA_With_RegisterB_Into_RegisterC,
 
-    OPCODE(VMOpcode_Bitwise_AND),
-    OPCODE(VMOpcode_Bitwise_OR),
-    OPCODE(VMOpcode_Bitwise_XOR),
-    OPCODE(VMOpcode_Bitwise_NOT),
-    OPCODE(VMOpcode_Bitwise_ShiftLeft),
-    OPCODE(VMOpcode_Bitwise_ShiftRight),
+    // Signed Integer Subtraction between Register A and Immediate B into Register C.
+    VMOpcode_Integer_Subtraction_RegisterA_With_ImmediateB_Into_RegisterC,
 
-    OPCODE_NODEST(VMOpcode_IfFlagIsNotZeroGoto_CompareLower_Integer),
-    OPCODE_NODEST(VMOpcode_IfFlagIsNotZeroGoto_CompareBigger_Integer),
-    OPCODE_NODEST(VMOpcode_IfFlagIsNotZeroGoto_CompareEqual_Integer),
+    // Signed Integer Addition between Register A and Immediate B into Register C.
+    VMOpcode_Integer_Addition_RegisterA_With_ImmediateB_Into_RegisterC,
 
-    OPCODE_NODEST(VMOpcode_IfFlagIsZeroGoto_CompareLower_Integer),
-    OPCODE_NODEST(VMOpcode_IfFlagIsZeroGoto_CompareBigger_Integer),
-    OPCODE_NODEST(VMOpcode_IfFlagIsZeroGoto_CompareEqual_Integer),
+    // Signed Integer Multiplication between Register A and Immediate B into Register C.
+    VMOpcode_Integer_Multiplication_RegisterA_With_ImmediateB_Into_RegisterC,
 
-    VMOpcode_IfFlagIsNotZero_Goto_A_else_Goto_B,
-    VMOpcode_IfFlagIsZero_Goto_A_else_Goto_B,
+    // Signed Integer Division between Register A and Immediate B into Register C.
+    VMOpcode_Integer_Division_RegisterA_With_ImmediateB_Into_RegisterC,
 
-    VMOpcode_Store_Integer_8_Reg,
-    VMOpcode_Store_Integer_8_Const,
-    VMOpcode_Load_Integer_8,
+    // ============================================================================= //
 
-    VMOpcode_Store_Integer_16_Reg,
-    VMOpcode_Store_Integer_16_Const,
-    VMOpcode_Load_Integer_16,
+    // UNSIGNED INTEGER OPERATIONS
+    VMOpcode_Unsigned_Subtraction_RegisterA_With_RegisterB_Into_RegisterC,
+    VMOpcode_Unsigned_Addition_RegisterA_With_RegisterB_Into_RegisterC,
+    VMOpcode_Unsigned_Multiplication_RegisterA_With_RegisterB_Into_RegisterC,
+    VMOpcode_Unsigned_Division_RegisterA_With_RegisterB_Into_RegisterC,
+    VMOpcode_Unsigned_Subtraction_RegisterA_With_ImmediateB_Into_RegisterC,
+    VMOpcode_Unsigned_Addition_RegisterA_With_ImmediateB_Into_RegisterC,
+    VMOpcode_Unsigned_Multiplication_RegisterA_With_ImmediateB_Into_RegisterC,
+    VMOpcode_Unsigned_Division_RegisterA_With_ImmediateB_Into_RegisterC,
+    // ============================================================================= //
 
-    VMOpcode_Store_Integer_32_Reg,
-    VMOpcode_Store_Integer_32_Const,
-    VMOpcode_Load_Integer_32,
+    // FLOATING OPERATIONS
+    VMOpcode_Floating_Subtraction_RegisterA_With_RegisterB_Into_RegisterC,
+    VMOpcode_Floating_Addition_RegisterA_With_RegisterB_Into_RegisterC,
+    VMOpcode_Floating_Multiplication_RegisterA_With_RegisterB_Into_RegisterC,
+    VMOpcode_Floating_Division_RegisterA_With_RegisterB_Into_RegisterC,
+    VMOpcode_Floating_Subtraction_RegisterA_With_ImmediateB_Into_RegisterC,
+    VMOpcode_Floating_Addition_RegisterA_With_ImmediateB_Into_RegisterC,
+    VMOpcode_Floating_Multiplication_RegisterA_With_ImmediateB_Into_RegisterC,
+    VMOpcode_Floating_Division_RegisterA_With_ImmediateB_Into_RegisterC,
+    // ============================================================================= //
 
-    VMOpcode_Store_Integer_64_Reg,
-    VMOpcode_Store_Integer_64_Const,
+    VMOpcode_Move_Integer_ImmediateBC_Into_RegisterA,
+    VMOpcode_Move_Unsigned_ImmediateBC_Into_RegisterA,
+    VMOpcode_Move_Floating_ImmediateBC_Into_RegisterA,
 
-    VMOpcode_IncrementAllocator,
-    VMOpcode_DecrementAllocator,
+    VMOpcode_Move_64_Integer_ImmediateBC_Into_RegisterA,
+    VMOpcode_Move_64_Unsigned_ImmediateBC_Into_RegisterA,
+    VMOpcode_Move_64_Floating_ImmediateBC_Into_RegisterA,
 
-    VMOpcode_IncrementAllocator_ByX,
-    VMOpcode_DecrementAllocator_ByX,
+    VMOpcode_Compare_Equal_Integer_RegisterA_And_RegisterB,
+    VMOpcode_Compare_Greater_Integer_RegisterA_And_RegisterB,
+    VMOpcode_Compare_Less_Integer_RegisterA_And_RegisterB,
 
-    VMOpcode_Load_Integer_64,
+    VMOpcode_Compare_Equal_Integer_RegisterA_And_ImmediateB,
+    VMOpcode_Compare_Greater_Integer_RegisterA_And_ImmediateB,
+    VMOpcode_Compare_Less_Integer_RegisterA_And_ImmediateB,
 
-    VMOpcode_Goto,
-    STOP
+    VMOpcode_If_Flag_Is_Zero_Goto_ImmediateBC,
+    VMOpcode_If_Flag_Is_Not_Zero_Goto_ImmediateBC,
+
+    VMOpcode_Bitwise_AND_With_RegisterA_And_RegisterB_Into_RegisterC,
+    VMOpcode_Bitwise_OR_With_RegisterA_And_RegisterB_Into_RegisterC,
+    VMOpcode_Bitwise_XOR_With_RegisterA_And_RegisterB_Into_RegisterC,
+    VMOpcode_Bitwise_NOT_With_RegisterA_Into_RegisterB,
+    VMOpcode_Bitwise_ShiftLeft_With_RegisterA_And_RegisterB_Into_RegisterC,
+    VMOpcode_Bitwise_ShiftRight_With_RegisterA_And_RegisterB_Into_RegisterC,
+
+    VMOpcode_Bitwise_AND_With_RegisterA_And_ImmediateB_Into_RegisterC,
+    VMOpcode_Bitwise_OR_With_RegisterA_And_ImmediateB_Into_RegisterC,
+    VMOpcode_Bitwise_XOR_With_RegisterA_And_ImmediateB_Into_RegisterC,
+    VMOpcode_Bitwise_NOT_With_ImmediateBC_Into_RegisterA,
+    VMOpcode_Bitwise_ShiftLeft_With_RegisterA_And_ImmediateB_Into_RegisterC,
+    VMOpcode_Bitwise_ShiftRight_With_RegisterA_And_ImmediateB_Into_RegisterC,
+
+    VMOpcode_If_Compare_Less_Integer_RegisterA_And_ImmediateB_Is_Not_Zero_Goto_ImmediateC,
+
+    VMOpcode_If_Compare_Less_Integer_RegisterA_And_ImmediateB_Is_Zero_Goto_ImmediateC,
+    VMOpcode_If_Compare_Less_Integer_RegisterA_And_RegisterB_Is_Zero_Goto_ImmediateC,
+
+    VMOpcode_If_Compare_Greater_Integer_RegisterA_And_RegisterB_Is_Zero_Goto_ImmediateC,
+    VMOpcode_If_Compare_Greater_Integer_RegisterA_And_ImmediateB_Is_Zero_Goto_ImmediateC,
+
+    VMOpcode_If_Compare_Equal_Integer_RegisterA_And_ImmediateB_Is_Zero_Goto_ImmediateC,
+    VMOpcode_If_Compare_Equal_Integer_RegisterA_And_RegisterB_Is_Zero_Goto_ImmediateC,
+
+    VMOpcode_If_Flag_Is_Not_Zero_Goto_A_Else_Goto_B_Register,
+    VMOpcode_If_Flag_Is_Zero_Goto_A_Else_Goto_B_Register,
+    VMOpcode_If_Flag_Is_Not_Zero_Goto_A_Else_Goto_B_Immediate,
+    VMOpcode_If_Flag_Is_Zero_Goto_A_Else_Goto_B_Immediate,
+
+    VMOpcode_Function_Location,
+    VMOpcode_Function_Call,
+    VMOpcode_Function_Return,
+
+
+    VMOpcode_Store_Integer_8_Register,
+    VMOpcode_Store_Integer_8_Immediate,
+    VMOpcode_Load_Integer_8_Register,
+    VMOpcode_Load_Integer_8_Immediate,
+
+    VMOpcode_Store_Integer_16_Register,
+    VMOpcode_Store_Integer_16_Immediate,
+    VMOpcode_Load_Integer_16_Register,
+    VMOpcode_Load_Integer_16_Immediate,
+
+    VMOpcode_Store_Integer_32_Register,
+    VMOpcode_Store_Integer_32_Immediate,
+
+    VMOpcode_Load_Integer_32_Register,
+    VMOpcode_Load_Integer_32_Immediate,
+
+    VMOpcode_Store_Integer_64_Register,
+    VMOpcode_Store_Integer_64_Immediate,
+    VMOpcode_Load_Integer_64_Register,
+    VMOpcode_Load_Integer_64_Immediate,
+
+    VMOpcode_Increment_Allocator,
+    VMOpcode_Decrement_Allocator,
+
+    VMOpcode_Goto_Register,
+    VMOpcode_Goto_ImmediateBC,
+    VMOpcode_Stop_Program
 } InstructionKind;
 
 typedef struct Struct__Program
@@ -97,15 +169,9 @@ typedef struct Struct__Program
 Program* Program_new(VMInstr* bytes, Dsize size);
 void Program_kill(Program* p);
 
-typedef struct Struct__VMRegisterInteger
-{
-    Isize value;
-} VMRegisterInteger;
+typedef Isize VMRegisterInteger;
 
-typedef struct Struct__VMRegisterFloating
-{
-    Fsize value;
-} VMRegisterFloating;
+typedef Fsize VMRegisterFloating; 
 
 typedef struct Struct__VirtualMachine
 {

@@ -1,0 +1,16 @@
+#data
+    msg -> str "Hello, world!\n", $ - msg
+
+@main
+    move %1, 1
+    go @loop1
+
+@loop1
+    add int %1, 1
+    cmp'< int %1, 100
+    ifnz @loop1
+    @end
+
+@end
+    stop 0
+
